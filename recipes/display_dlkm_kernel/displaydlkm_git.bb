@@ -92,7 +92,7 @@ do_compile() {
     EXT_MODULES=${EXT_MODULES} \
     ROOTDIR=${WORKDIR}/ \
     MODULE_DRM_MSM=m \
-    MODULE_DRM_LT9611UXD=m \
+    ${@bb.utils.contains('MACHINE_FEATURES', 'qti-vm', '', 'MODULE_DRM_LT9611UXD=m', d)} \
     MODULE_SYNX=y \
     INPLACE_COMPILE=y \
     MODULE_OUT=${WORKDIR}/display/vendor/qcom/opensource/display-drivers \

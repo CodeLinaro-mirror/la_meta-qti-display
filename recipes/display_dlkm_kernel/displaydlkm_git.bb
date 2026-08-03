@@ -65,6 +65,11 @@ do_configure() {
                 sed -i '/CONFIG_SMMU_PROXY/d' ${B}/targets/canoe.bzl
                 sed -i '/CONFIG_DRM_MSM_DP_HFI/d' ${B}/targets/canoe.bzl
         fi
+
+        if ${@bb.utils.contains("BASEMACHINE", "pebble", "true", "false", d)}; then
+                sed -i '/CONFIG_HDCP_QSEECOM/d' ${B}/targets/art.bzl
+                sed -i '/CONFIG_SMMU_PROXY/d' ${B}/targets/art.bzl
+        fi
 }
 
 do_compile() {

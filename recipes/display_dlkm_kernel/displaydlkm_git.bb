@@ -63,6 +63,8 @@ do_configure() {
         if ${@bb.utils.contains("BASEMACHINE", "alor", "true", "false", d)}; then
                 sed -i '/CONFIG_HDCP_QSEECOM/d' ${B}/targets/canoe.bzl
                 sed -i '/CONFIG_SMMU_PROXY/d' ${B}/targets/canoe.bzl
+                sed -i '/CONFIG_MSM_SDE_ROTATOR/d' ${B}/targets/canoe.bzl
+                sed -i '/CONFIG_MSM_SDE_ROTATOR_EVTLOG_DEBUG/d' ${B}/targets/canoe.bzl
                 sed -i '/CONFIG_DRM_MSM_DP_HFI/d' ${B}/targets/canoe.bzl
         fi
 

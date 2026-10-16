@@ -37,3 +37,5 @@ FILES:${PN} += "/data/vendor/display/"
 
 SOLIBS = ".so"
 FILES_SOLIBSDEV = ""
+
+INSANE_SKIP:${PN} += "installed-vs-shipped"

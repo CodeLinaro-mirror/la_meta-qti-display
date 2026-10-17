@@ -1,0 +1,136 @@
+This patch file is from Qualcomm Technologies, Inc. and is provided under the 
+following license:
+
+Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries. 
+SPDX-License-Identifier: BSD-3-Clause-Clear
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jhansi kotipalli <jkotipal@qti.qualcomm.com>
+Date: Fri, 9 Oct 2026 00:00:00 +0530
+Subject: [PATCH] weston: adapt SDM backend to Wrynose Weston APIs
+
+Adapt the Qualcomm SDM backend's older Weston source to the current Weston
+callback, logging, Pixman, and output APIs.
+
+Upstream-Status: Inappropriate [Qualcomm display source compatibility]
+Signed-off-by: jkotipal <jkotipal@qti.qualcomm.com
+---
+ libweston/gbm-buffer-backend.h       | 2 ++
+ libweston/backend-sdm/sdm-internal.h | 6 ++++++
+ libweston/backend-sdm/sdm.c          | 18 ++++++++++--------
+ 3 files changed, 18 insertions(+), 8 deletions(-)
+
+--- a/libweston/gbm-buffer-backend.h
++++ b/libweston/gbm-buffer-backend.h
+@@ -156,6 +156,8 @@
+  * \return Zero on success, -1 on failure.
+  */
+ int gbm_buf_info_get(struct wl_resource *resource, struct gbm_buf_info *gbo_info);
++void gbm_buffer_send_server_error(struct gbm_buffer *buffer,
++                                  const char *msg);
+ 
+ void *gbm_buffer_backend_get_user_data(struct gbm_buffer *buffer);
+ 
+--- a/libweston/backend-sdm/sdm-internal.h
++++ b/libweston/backend-sdm/sdm-internal.h
+@@ -68,6 +68,9 @@
+ #include "libweston-internal.h"
+ 
+ #include "sdm-service/sdm_display_interface.h"
++#include "sdm-service/sdm_display_connect.h"
++#include "gbm-buffer-backend.h"
++#include "weston-qti-extn.h"
+ 
+ #ifdef __cplusplus
+ extern "C" {
+@@ -387,6 +390,9 @@
+ 
+ void
+ drm_output_print_modes(struct drm_output *output);
++struct drm_mode *
++drm_output_choose_mode(struct drm_output *output,
++                       struct weston_mode *target_mode);
+ 
+ int
+ drm_output_set_mode(struct weston_output *base,
+--- a/libweston/backend-sdm/sdm.c
++++ b/libweston/backend-sdm/sdm.c
+@@ -93,9 +93,9 @@
+ }
+ 
+ static void
+-vblank_handler(int display_id, int64_t timestamp, void *data)
++vblank_handler(unsigned int display_id, int64_t timestamp,
++		       struct drm_output *output)
+ {
+-	struct drm_output *output = (struct drm_output *) data;
+ 	uint64_t v = 1;
+ 
+ 	output->last_vblank.sec = timestamp / 1000000000LL;
+@@ -105,8 +105,10 @@
+ }
+ 
+ static void
+-hotplug_handler(int disp, bool connected, void *data)
++hotplug_handler(int disp, bool connected, struct drm_output *data)
+ {
++	(void)disp;
++	(void)data;
+        weston_log("Hotplug connected = %d called\n", connected);
+ }
+ 
+@@ -140,7 +142,7 @@
+ 		sec = output->last_vblank.sec;
+ 		drm_output_update_complete(output, flags, sec, usec);
+ 		if (output->first_cycle) {
+-			weston_output_damage(output);
++			weston_output_damage(&output->base);
+ 		}
+ 	}
+ 	return 0;
+@@ -650,7 +652,7 @@
+ 
+ 	if (ret) {
+ 		weston_log("%s: SDM DPMS ON failed error = %d\n", __func__, ret);
+-		return ret;
++		return;
+ 	}
+ 
+ 	output->dpms = level;
+@@ -717,7 +719,8 @@
+ 
+ 		output->image[i] =
+ 		pixman_image_create_bits(pixman_format, w, h,
+-						 bo_mmap, gbm_bo_get_stride(output->dumb_bo[i]));
++						 (uint32_t *)bo_mmap,
++						 gbm_bo_get_stride(output->dumb_bo[i]));
+ 		if (!output->image[i])
+ 			goto err;
+ 	}
+@@ -1711,7 +1714,7 @@
+ 	b->pageflip_timeout = config->pageflip_timeout;
+ 	b->use_pixman_shadow = config->use_pixman_shadow;
+ 
+-	b->debug = weston_compositor_add_log_scope(compositor->weston_log_ctx,
++	b->debug = weston_compositor_add_log_scope(compositor,
+ 						   "drm-backend",
+ 						   "Debug messages from DRM/KMS backend\n",
+ 						    NULL, NULL, NULL);
+@@ -1854,7 +1857,7 @@
+ 	int rc = CreateCore(b->use_pixman);
+ 	if (rc != 0) {
+ 		weston_log("Creating SDM core failed");
+-		return rc;
++		return NULL;
+ 	}
+ 
+ 	if (drm_backend_create_heads(b, drm_device) < 0) {
+@@ -1964,7 +1967,7 @@
+ }
+ 
+ void NotifyOnQdcmRefresh(struct drm_output *output) {
+-	weston_output_damage(output);
++	weston_output_damage(&output->base);
+ }
+ 
+ void

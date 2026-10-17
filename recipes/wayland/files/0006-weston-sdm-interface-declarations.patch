@@ -1,0 +1,86 @@
+This patch file is from Qualcomm Technologies, Inc. and is provided under the 
+following license:
+
+Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries. 
+SPDX-License-Identifier: BSD-3-Clause-Clear
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jhansi kotipalli <jkotipal@qti.qualcomm.com>
+Date: Fri, 9 Oct 2026 00:00:00 +0530
+Subject: [PATCH] weston: fix SDM interface declarations for Wrynose
+
+Declare the opaque DRM output type before it is used by the SDM callback
+typedefs, expose the existing display connection helpers to the C backend,
+and adapt the SDM backlight callback to Weston's Wrynose void-return API.
+
+Upstream-Status: Inappropriate [Qualcomm display source compatibility]
+Signed-off-by: jkotipal <jkotipal@qti.qualcomm.com>
+---
+ libweston/backend-sdm/sdm-service/sdm_display_connect.h   | 3 +++
+ libweston/backend-sdm/sdm-service/sdm_display_interface.h | 2 ++
+ libweston/backend-sdm/sdm.c                              | 9 ++++-----
+ 3 files changed, 9 insertions(+), 5 deletions(-)
+
+--- a/libweston/backend-sdm/sdm-service/sdm_display_interface.h
++++ b/libweston/backend-sdm/sdm-service/sdm_display_interface.h
+@@ -28,6 +28,8 @@
+ extern "C" {
+ #endif
+ #include <color_metadata.h>
++
++struct drm_output;
+ 
+ #define MAX_SDE_Layers          16
+ #define MAX_PIPE_WIDTH          2560
+--- a/libweston/backend-sdm/sdm-service/sdm_display_connect.h
++++ b/libweston/backend-sdm/sdm-service/sdm_display_connect.h
+@@ -276,6 +276,9 @@
+ 
+ uint32_t GetDisplayCount(void);
+ 
++bool IsDisplayCreated(uint32_t display_id);
++int GetConnectedDisplaysIds(int num_displays, uint32_t *connector_ids);
++
+ int GetDisplayInfos(void);
+ 
+ char* GetConnectorName(uint32_t display_id);
+--- a/libweston/backend-sdm/sdm.c
++++ b/libweston/backend-sdm/sdm.c
+@@ -372,33 +372,32 @@ drm_get_backlight(int disp_id)
+ /* values accepted are between 0-255 range */
+-static int
++static void
+ drm_set_backlight(struct weston_output *output_base, uint32_t value)
+ {
+ 	int ret = 0;
+ 	struct drm_output *output = to_drm_output(output_base);
+ 	int disp_id = output->display_id;
+
+ 	if (!(0 <= value && value <= 255)) {
+ 		weston_log("%s: not in supported range, backlight = %d\n", __func__, value);
+-		return -1;
++		return;
+ 	}
+ 
+ 	if (value == drm_get_backlight(disp_id)) {
+ 		weston_log("%s: already in same state, backlight = %d\n", __func__, value);
+-		return 0;
++		return;
+ 	}
+
+ 	if (value == 0) {
+ 		ret = SetPanelBrightness(disp_id, -1.0f);
+ 	} else {
+ 		ret = SetPanelBrightness(disp_id, (value - 1)/254.0f);
+ 	}
+
+ 	if (ret) {
+ 		weston_log("%s: backlight setting failed error = %d\n", __func__, ret);
+-		return ret;
++		return;
+ 	}
+ 	output_base->backlight_current = drm_get_backlight(disp_id);
+ 
+ 	weston_log("%s: backlight set to value: %d \n", __func__, value);
+-	return ret;
+ }

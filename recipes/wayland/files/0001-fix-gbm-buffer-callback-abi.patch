@@ -1,0 +1,41 @@
+This patch file is from Qualcomm Technologies, Inc. and is provided under the 
+following license:
+
+Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries. 
+SPDX-License-Identifier: BSD-3-Clause-Clear
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jhansi kotipalli <jkotipal@qti.qualcomm.com>
+Date: Thu, 9 Oct 2026 00:00:00 +0530
+Subject: [PATCH] weston: align GBM callback with protocol ABI
+
+The Wayland protocol declares the flags request argument as int32_t.  GCC 15
+diagnoses the uint32_t callback as an incompatible function-pointer type.
+
+Upstream-Status: Inappropriate [Qualcomm display source compatibility]
+Signed-off-by: jkotipal <jkotipal@qti.qualcomm.com>
+---
+ libweston/gbm-buffer-backend.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/libweston/gbm-buffer-backend.c b/libweston/gbm-buffer-backend.c
+--- a/libweston/gbm-buffer-backend.c
++++ b/libweston/gbm-buffer-backend.c
+@@ -82,7 +82,7 @@
+         uint32_t width,
+         uint32_t height,
+         uint32_t format,
+-        uint32_t flags);
++        int32_t flags);
+
+ static void
+ gbm_buffer_backend_destroy(struct wl_client *client,
+@@ -283,7 +283,7 @@
+         uint32_t width,
+         uint32_t height,
+         uint32_t format,
+-        uint32_t flags)
++        int32_t flags)
+ {
+     struct gbm_buffer *buffer;
+     uint32_t version;

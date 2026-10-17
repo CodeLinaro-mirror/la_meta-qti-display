@@ -31,7 +31,13 @@ EXTRA_OECONF += " \
 
 CFLAGS += "-I${STAGING_INCDIR}/glib-2.0/ -I${STAGING_LIBDIR}/glib-2.0/include"
 CFLAGS += "-DUSE_GLIB"
+CFLAGS += "-include glib.h -include sys/time.h"
+CFLAGS += "-Wno-error=implicit-function-declaration -Wno-error=int-conversion -Wno-error=incompatible-pointer-types"
 LDFLAGS += "-lglib-2.0"
+
+# gbmtest is a source-tree diagnostic utility and is not installed in the
+# target image.  Do not let its legacy API calls block the GBM library build.
+EXTRA_OEMAKE += "bin_PROGRAMS="
 
 
 PACKAGE_ARCH ?= "${MACHINE_ARCH}"

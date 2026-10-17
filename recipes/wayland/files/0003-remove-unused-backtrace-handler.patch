@@ -1,0 +1,44 @@
+This patch file is from Qualcomm Technologies, Inc. and is provided under the 
+following license:
+
+Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries. 
+SPDX-License-Identifier: BSD-3-Clause-Clear
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jhansi kotipalli <jkotipal@qti.qualcomm.com>
+Date: Thu, 9 Oct 2026 00:00:00 +0530
+Subject: [PATCH] weston: remove unused undefined backtrace handler
+
+The imported display source contains an unreferenced signal-handler block
+that calls a function not provided by the source or its dependencies. Since
+the handler is never registered, remove the dead block rather than introduce
+an untracked backtrace implementation.
+
+Upstream-Status: Inappropriate [Qualcomm display source compatibility]
+Signed-off-by: jkotipal <jkotipal@qti.qualcomm.com>
+---
+ compositor/main.c | 12 ------------
+ 1 file changed, 12 deletions(-)
+
+diff --git a/compositor/main.c b/compositor/main.c
+--- a/compositor/main.c
++++ b/compositor/main.c
+@@ -3346,18 +3346,6 @@ weston_log_subscribe_to_scopes(struct weston_log_context *log_ctx,
+ 		weston_log_setup_scopes(log_ctx, flight_rec, flight_rec_scopes);
+ }
+ 
+-/* sig_handler funtion prints the PID, UID and fault address and then calls print_backtrace */
+-static void sig_handler(int signal_number, siginfo_t *siginfo, void *context)
+-{
+-        weston_log("caught signal %d\n", signal_number);
+-        weston_log("PID: %u UID: %u\n", getpid(), getuid());
+-        if(siginfo->si_addr == NULL)
+-                weston_log("Fault address: 0x0\n");
+-        else
+-                weston_log("Fault address: %p\n", siginfo->si_addr);
+-        print_backtrace();
+-}
+-
+ WL_EXPORT int
+ wet_main(int argc, char *argv[], const struct weston_testsuite_data *test_data)
+ {

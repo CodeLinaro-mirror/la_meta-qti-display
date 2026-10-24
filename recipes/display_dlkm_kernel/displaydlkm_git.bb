@@ -12,6 +12,9 @@ PR = "r0"
 DEPENDS += "virtual/kernel displaydlkm-headers"
 DEPENDS:append += "mmdlkm mmrm-kernel"
 
+# Kalama kernel artifacts are exported beside kernel_platform.
+KERNEL_PREBUILT_PATH:kalama = "${WORKSPACE}/kernel-${MSM_KERNEL_VERSION}/out/${KERNEL_DEFCONFIG}"
+
 do_configure[depends] += "virtual/kernel:do_shared_workdir"
 
 FILESEXTRAPATHS:prepend := "${WORKSPACE}:"
@@ -130,6 +133,14 @@ do_install() {
 	install -m 0755 ${MODULE_OUT}/lt9611uxc.ko -D ${D}${nonarch_base_libdir}/modules/${KERNEL_VERSION}
 	install -m 0644 ${UNPACKDIR}/display@.service -D ${D}${systemd_unitdir}/system/display@.service
 	install -m 0755 ${UNPACKDIR}/display_load.conf -D ${D}${sysconfdir}/modules-load.d/display_load.conf
+}
+
+do_install:append:kalama() {
+    # DSI's asynchronous firmware callback cannot retry a deferred bridge bind.
+    # Load the RB5 HDMI bridge before msm_drm starts that callback.
+    install -d ${D}${sysconfdir}/modprobe.d
+    printf '%s\n' 'softdep msm_drm pre: lt9611uxc' \
+        > ${D}${sysconfdir}/modprobe.d/msm-drm.conf
 }
 
 do_deploy() {

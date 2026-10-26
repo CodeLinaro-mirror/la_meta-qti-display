@@ -64,10 +64,16 @@ CXXFLAGS += "-I${STAGING_INCDIR}/display/display"
 CXXFLAGS += "-I${WORKSPACE}/display/vendor/qcom/opensource/commonsys-intf/display/include"
 PACKAGECONFIG:append:kalama = "sdm egl shell-desktop disablepowerkey screenshare \
                                shell-fullscreen shell-ivi image-jpeg"
-# The display source carries Weston-10 client utilities.  Wrynose's Weston-15
-# protocol headers are incompatible with those optional test/demo binaries;
-# they are not required by the compositor or SDM backend.
-PACKAGECONFIG:remove:kalama = "clients"
+# Build the Weston demo clients (weston-flower, weston-smoke, simple-egl, ...)
+# so they can be shown from the desktop launcher.  "clients" is not in the
+# default PACKAGECONFIG here (needs the 'wayland' distro feature), so add it.
+# NOTE: the display source carries Weston-10 client utilities which were once
+# incompatible with Wrynose's Weston-15 protocol headers.  If the build fails,
+# drop "clients" from the line below.
+PACKAGECONFIG:append:kalama = " clients"
+# Only build the simple clients that compile against Weston-15 headers
+# (simple-gbmbuf and the Qualcomm qti-extn-test client do not).
+SIMPLECLIENTS = "egl,shm"
 
 do_install:append:kalama() {
     install -m 0644 ${UNPACKDIR}/weston-kalama.ini -D ${D}${sysconfdir}/xdg/weston/weston.ini

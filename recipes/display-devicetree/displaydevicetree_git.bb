@@ -17,15 +17,13 @@ SRC_URI     =  "file://display/vendor/qcom/opensource/display-devicetree/"
 S = "${WORKDIR}/display/vendor/qcom/opensource/display-devicetree"
 EXT_MODULES = "${@os.path.relpath("${S}","${KERNEL_PLATFORM_PATH}")}"
 
-do_configure[depends] = "virtual/kernel:do_shared_workdir"
+do_configure[depends] = "virtual/kernel:${@'do_compile_kernelmodules' if d.getVar('MACHINE_USES_KERNEL_PREBUILTS') == 'False' else 'do_shared_workdir'}"
 do_compile[lockfiles] = "${@ '${TMPDIR}/build_modules.lock' if d.getVar('MSM_KERNEL_VERSION') not in ['6.1', '6.6'] else ''}"
 
 KERNEL_VERSION = "${@get_kernelversion_headers('${STAGING_KERNEL_BUILDDIR}')}"
+KERNEL_KIT = "${@'${KERNEL_PREBUILT_PATH}' if d.getVar('MACHINE_USES_KERNEL_PREBUILTS') == 'True' else '${STAGING_KERNEL_BUILDDIR}'}"
 
 EXTRA_OEMAKE += "TARGET_SUPPORT=${BASEMACHINE}"
-
-# Disable parallel make
-PARALLEL_MAKE = ""
 
 # Disable parallel make
 PARALLEL_MAKE = "-j1"
@@ -41,7 +39,7 @@ do_compile() {
     EXT_MODULES=${EXT_MODULES} \
     MODULE_OUT=${S} \
     INPLACE_COMPILE=y \
-    KERNEL_KIT=${KERNEL_PREBUILT_PATH} \
+    KERNEL_KIT=${KERNEL_KIT} \
     ./build/build_module.sh dtbs
 }
 

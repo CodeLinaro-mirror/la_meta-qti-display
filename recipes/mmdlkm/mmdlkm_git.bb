@@ -89,6 +89,10 @@ do_compile:ddk_build() {
 }
 
 do_compile() {
+    mkdir -p ${WORKDIR}/display/vendor/qcom/opensource
+    ln -sfn ${WORKSPACE}/vendor/qcom/opensource/synx-kernel \
+        ${WORKDIR}/display/vendor/qcom/opensource/synx-kernel
+
     cd ${KERNEL_PLATFORM_PATH}
     BUILD_CONFIG=msm-kernel/${KERNEL_CONFIG} \
     KERNEL_KIT=${KERNEL_PREBUILT_PATH} \
